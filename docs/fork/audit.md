@@ -67,10 +67,10 @@ Upstream RuneLite pins the SHA-256 of every build dependency in `gradle/verifica
 *Fix:* regenerate it with `./gradlew --write-verification-metadata sha256 build` and review the diff.
 
 ### 6. Upstream RuneLite files changed (low)
-20 upstream source files are modified, nearly all with small, commented hooks that hand things to the mobile shell
+17 upstream RuneLite source files are modified, nearly all with small, commented hooks that hand things to the mobile shell
 (errors, links, overlays, plugin loading, a Guice override for headless boot). None changes where data is sent. Two
 privacy-positive changes: `RuneLiteHeadless` points RuneLite's 10-minute session ping at `127.0.0.1:1` so it sends
-nothing, and the client is started with `--disable-telemetry`. One cosmetic change: the Discord invite in
+nothing, and the app's boot class (`DeviceHeadlessBoot`) starts the client with `--disable-telemetry`. One cosmetic change: the Discord invite in
 `runelite.properties` points to the maintainer's server instead of RuneLite's.
 
 ### 7. Network destinations (low, matches PRIVACY.md)
