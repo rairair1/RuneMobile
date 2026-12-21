@@ -44,6 +44,8 @@ die() { printf '!! %s\n' "$*" >&2; exit 1; }
 manifest_value() {	# <key> <extended regex>
 	local v
 	v="$(sed -n "s/^$1=//p" "$DIST/manifest.env" | head -1)"
+	# printf %q writes an empty value as '' (an iOS-only build leaves APK_FINGERPRINT empty).
+	[ "$v" = "''" ] && v=""
 	[[ "$v" =~ $2 ]] || die "manifest.env: $1='$v' does not match $2"
 	printf '%s' "$v"
 }
