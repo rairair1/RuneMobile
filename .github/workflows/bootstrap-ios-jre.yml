@@ -1,0 +1,38 @@
+# One-time setup for rairair1/RuneMobile: copy the iOS JRE build dependency (release asset ios-jre-dep/jre.tar.gz)
+# from audaro/RuneMobile into this repository's releases, so our builds don't depend on upstream keeping it.
+# The file is checked against the same SHA-256 that release-hosted.yml pins before anything is published.
+# Does nothing if this repository already has the asset. See ios/dev-tools/JRE21-INVENTORY.md for its origin.
+name: bootstrap-ios-jre
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bootstrap-ios-jre.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  copy:
+    if: github.repository_id == '1506301309'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # create the ios-jre-dep release in this repository
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_REPO: audaro/RuneMobile
+      IOS_JRE_SHA256: 421ce7afad50355cc4a92ac89cd655bd7e384784429de3472b3150988a583706
+    steps:
+      - name: Copy ios-jre-dep/jre.tar.gz if missing
+        run: |
+          set -euo pipefail
+          if gh release view ios-jre-dep --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null \
+               | grep -qx 'jre.tar.gz'; then
+            echo "ios-jre-dep/jre.tar.gz already exists in $GITHUB_REPOSITORY; nothing to do."
+            exit 0
+          fi
+          gh release download ios-jre-dep --repo "$SOURCE_REPO" --pattern 'jre.tar.gz' --output "$RUNNER_TEMP/jre.tar.gz"
+          echo "$IOS_JRE_SHA256  $RUNNER_TEMP/jre.tar.gz" | sha256sum -c -
+          gh release create ios-jre-dep "$RUNNER_TEMP/jre.tar.gz" --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "iOS JRE build dependency" \
+            --notes "OpenJDK 21 for iOS arm64 (GPLv2 with Classpath Exception), patched as described in ios/dev-tools/JRE21-INVENTORY.md. Copied from $SOURCE_REPO's ios-jre-dep release; SHA-256 $IOS_JRE_SHA256. Used by release-hosted.yml, not for installing."
