@@ -16,7 +16,7 @@
 #import <Security/Security.h>
 
 static NSString *const kManifestURL =
-    @"https://github.com/audaro/runemobile/releases/download/game-update/game-update.json";
+    @"https://github.com/rairair1/RuneMobile/releases/download/game-update/game-update.json";
 static NSString *const kKind = @"rune-mobile-game-update";
 static NSString *const kPort = @"ios";
 // SubjectPublicKeyInfo DER, base64: current, then spare (tools/game-update/keygen.sh --pins).

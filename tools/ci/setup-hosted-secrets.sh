@@ -16,7 +16,7 @@
 #
 set -euo pipefail
 
-REPO="${REPO:-audaro/runemobile}"                       # the public repo that will build releases
+REPO="${REPO:-rairair1/RuneMobile}"                       # the public repo that will build releases
 CI_CONFIG_DIR="${CI_CONFIG_DIR:-$HOME/.runemobile-ci}"  # where your local signing config lives
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 

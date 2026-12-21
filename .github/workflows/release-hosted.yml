@@ -1,5 +1,8 @@
 # RuneMobile rolling release — FULLY HOSTED on GitHub (no self-hosted Mac, no private repo).
 #
+# rairair1/RuneMobile: builds the iOS app only (PLATFORMS=ios) from main and publishes it here. The Android sign job
+# is removed because this fork has no Android release key; build+publish below are otherwise upstream's.
+#
 # Builds a release APK + an ad-hoc-signed IPA on GitHub-hosted runners and publishes them as a rolling prerelease
 # on THIS repo. The APK is release-signed with the 45:E3 key (it installs directly). The IPA is ad-hoc-signed
 # only — AltStore/SideStore re-sign it on-device at install, the only supported way to run it, so CI needs no
@@ -41,7 +44,7 @@ name: release-hosted
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     # A change that can't affect the built artifacts shouldn't burn a ~15-min macOS build: docs, and the
     # workflow files that don't drive this build (the upstream notifier, upstream's own CI). Any push that also
     # touches a build-relevant file still builds (paths-ignore skips only a push whose EVERY changed file
@@ -68,12 +71,13 @@ jobs:
     # PRs never receive secrets regardless — this is defense in depth. All three jobs carry the same guard.
     # (Optional further hardening: move the two secrets into a `release` environment whose deployment branch is
     # master, and bind the sign job to it.)
-    if: github.repository_id == '1296635776' && github.ref == 'refs/heads/master'
+    if: github.repository_id == '1506301309' && github.ref == 'refs/heads/main'
     runs-on: macos-15   # macos-14 entered GitHub runner deprecation 2026-07-06; macos-15 is GA (Xcode 16.x)
     permissions:
       contents: read    # checkout + download the ios-jre-dep asset; nothing here can write to the repo
     env:
       GIT_SHA: ${{ github.sha }}
+      PLATFORMS: ios    # rairair1/RuneMobile: iOS only (no Android release key here)
       IOS_ADHOC: "1"    # ad-hoc-sign the IPA — AltStore/SideStore re-signs it on-device (also the script default)
       # sha256 of the ios-jre-dep asset (jre.tar.gz). Its contents become native code in every IPA, and a release
       # asset can be replaced in place, so the build refuses any other file.
@@ -144,77 +148,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  sign:
-    needs: build
-    if: github.repository_id == '1296635776' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-24.04
-    # No token rights: this job only moves artifacts within the run (which needs none) and signs.
-    permissions: {}
-    steps:
-      # Deliberately NO checkout: nothing from the repo or the build runs here. The artifact is data that
-      # apksigner reads; manifest.env is edited as text and never sourced.
-      - name: Fetch the build's artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: unsigned
-          path: dist
-
-      - name: Re-sign the APK with the release key  (nothing here is echoed)
-        env:
-          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          ANDROID_KEYSTORE_PROPERTIES: ${{ secrets.ANDROID_KEYSTORE_PROPERTIES }}
-          # The 45:E3 release certificate. Same constant as tools/ci/build-release-artifacts.sh and
-          # android/dev-tools/ci/release-gate.sh Stage 2b.
-          EXPECTED_RELEASE_FP: 45e305844d53a6265dc86eb399be997ab3fa2776f90f18b16fd4ec90f43d3c9e
-        run: |
-          set -euo pipefail
-          umask 077
-          shopt -s nullglob
-          apks=(dist/RuneMobile-*.apk)
-          [ "${#apks[@]}" = 1 ] || { echo "::error::expected exactly one APK from the build, got ${#apks[@]}"; exit 1; }
-          APK="${apks[0]}"
-          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          [ -x "$BT/apksigner" ] || { echo "::error::no apksigner under $ANDROID_HOME/build-tools"; exit 1; }
-
-          # Read the passwords and alias the way Gradle does (key=value, both sides trimmed).
-          prop() {
-            printf '%s\n' "$ANDROID_KEYSTORE_PROPERTIES" | tr -d '\r' \
-              | sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" | head -1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
-          }
-          KS_PASS="$(prop storePassword)"; KEY_PASS="$(prop keyPassword)"; ALIAS="$(prop keyAlias)"
-          [ -n "$KS_PASS" ] && [ -n "$KEY_PASS" ] && [ -n "$ALIAS" ] \
-            || { echo "::error::ANDROID_KEYSTORE_PROPERTIES lacks storePassword, keyPassword or keyAlias"; exit 1; }
-          echo "::add-mask::$KS_PASS"; echo "::add-mask::$KEY_PASS"
-          export KS_PASS KEY_PASS
-          KS="$RUNNER_TEMP/release.jks"
-          trap 'rm -f "$KS"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$KS"
-
-          # Exactly the schemes Gradle signs a release with today (v2 only, minSdk 28), so the re-signed APK
-          # differs from a locally built one in nothing but the bytes of the signature block. apksigner drops the
-          # debug signature it replaces, and the build already aligned the APK.
-          "$BT/apksigner" sign --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false \
-            --v4-signing-enabled false --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
-            --out "$RUNNER_TEMP/signed.apk" "$APK"
-          FP="$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/signed.apk" | sed -nE 's/.*SHA-256 digest: ([0-9a-f]+).*/\1/p' | head -1)"
-          [ "$FP" = "$EXPECTED_RELEASE_FP" ] \
-            || { echo "::error::the re-signed APK carries '${FP:-none}', not the 45:E3 release certificate"; exit 1; }
-          mv "$RUNNER_TEMP/signed.apk" "$APK"
-          sed "s/^APK_FINGERPRINT=.*/APK_FINGERPRINT=$FP/" dist/manifest.env > "$RUNNER_TEMP/manifest.env"
-          mv "$RUNNER_TEMP/manifest.env" dist/manifest.env
-          echo "signing verified: release cert 45:E3… on $(basename "$APK")"
-
-      - name: Hand the signed artifacts to the publish job
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: signed
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
-
   publish:
-    needs: sign
-    if: github.repository_id == '1296635776' && github.ref == 'refs/heads/master'
+    needs: build
+    if: github.repository_id == '1506301309' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write   # publish the rolling release to THIS repo (no PUBLISH_TOKEN needed)
@@ -227,11 +163,13 @@ jobs:
       - name: Fetch the signed artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: signed
+          name: unsigned
           path: dist/ci
 
       - name: Publish rolling prerelease to this repo
         env:
           PUBLISH_TOKEN: ${{ github.token }}   # same-repo publish — the built-in token suffices
+          PUBLISH_REPO: ${{ github.repository }}
+          TAG_PREFIX: main
           TARGET_COMMIT: ${{ github.sha }}     # tag the commit that was built, not wherever master is now
         run: tools/ci/publish-rolling-release.sh dist/ci

@@ -27,12 +27,12 @@ set -euo pipefail
 
 ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 DIST="${1:-${DIST:-$ROOT/dist/ci}}"
-PUBLISH_REPO="${PUBLISH_REPO:-audaro/runemobile}"
+PUBLISH_REPO="${PUBLISH_REPO:-rairair1/RuneMobile}"
 TAG_PREFIX="${TAG_PREFIX:-master}"
 RETAIN="${RETAIN:-5}"
 PRERELEASE="${PRERELEASE:-1}"
 BUILD_DATE="${BUILD_DATE:-$(date -u '+%Y-%m-%d %H:%M UTC')}"
-TARGET_COMMIT="${TARGET_COMMIT:-master}"
+TARGET_COMMIT="${TARGET_COMMIT:-main}"
 
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
 
@@ -81,16 +81,16 @@ RL_LINE=""
 [ -n "${APK_FINGERPRINT:-}" ] && FP_LINE=$'\nAPK signer SHA-256: `'"${APK_FINGERPRINT}"'` (verify with `apksigner verify --print-certs`)'
 
 # GIT_SHA is the master commit this build was cut from — a public, auditable reference on this repo.
-NOTES="Automated build of RuneMobile from \`master\` (one immutable prerelease per merge).
+NOTES="Automated build of RuneMobile from \`main\` (one immutable prerelease per merge).
 
 - Version: \`${VERSION}\`
 - Commit: \`${GIT_SHA}\`
 - Built: ${BUILD_DATE}${RL_LINE}${FP_LINE}
 
-The newest prerelease here is the latest \`master\` build; older rolling builds are pruned automatically. For a
+The newest prerelease here is the latest \`main\` build; older rolling builds are pruned automatically. For a
 stable, curated build use a tagged \`v*\` release instead.
 
-Install instructions are in the [README](../../blob/master/README.md). RuneMobile is an unofficial, self-built
+Install instructions are in the [README](../../blob/main/README.md). RuneMobile is an unofficial, self-built
 client and is not on the approved-client list for live Old School RuneScape — use a throwaway account."
 
 PRE_FLAG=(); [ "$PRERELEASE" = 1 ] && PRE_FLAG=(--prerelease)

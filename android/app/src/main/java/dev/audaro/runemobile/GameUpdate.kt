@@ -41,7 +41,7 @@ import java.util.concurrent.Executors
  * boot switches to it, so a jar the VM has open is never replaced under it.
  */
 object GameUpdate {
-    private const val MANIFEST_URL = "https://github.com/audaro/runemobile/releases/download/game-update/game-update.json"
+    private const val MANIFEST_URL = "https://github.com/rairair1/RuneMobile/releases/download/game-update/game-update.json"
     private const val PORT = "android"
 
     // SubjectPublicKeyInfo DER, base64: current, then spare (tools/game-update/keygen.sh --pins). The same two as

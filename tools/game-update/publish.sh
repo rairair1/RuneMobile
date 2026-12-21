@@ -14,7 +14,7 @@
 # above the live one, a file whose size or hash doesn't match, a URL that isn't this release's.
 set -euo pipefail
 
-REPO_SLUG="${PUBLISH_REPO:-audaro/runemobile}"
+REPO_SLUG="${PUBLISH_REPO:-rairair1/RuneMobile}"
 TAG="game-update"
 ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 BASE_URL="https://github.com/$REPO_SLUG/releases/download/$TAG/"
@@ -103,7 +103,7 @@ if [ "$APPLY" != 1 ]; then
 fi
 
 if ! gh release view "$TAG" --repo "$REPO_SLUG" >/dev/null 2>&1; then
-	gh release create "$TAG" --repo "$REPO_SLUG" --prerelease --target master --title "Game update files" \
+	gh release create "$TAG" --repo "$REPO_SLUG" --prerelease --target main --title "Game update files" \
 		--notes "Files the apps download by themselves when the game updates. Nothing here to install by hand." >/dev/null
 	log "created prerelease $TAG"
 fi

@@ -2,16 +2,13 @@ name: CI
 
 # Upstream RuneLite's full build/test (JDK 11), run as the open pull-request check — the same trigger RuneLite
 # itself uses. Every PR (including from forks) and every push to this repo gets a public green/red build.
-# Paused in rairair1/RuneMobile until it is adapted to this repository (branch main,
-# own signing keys and release assets). Run it by hand from the Actions tab meanwhile.
-on:
-  workflow_dispatch:
+on: [ push, pull_request ]
 
 jobs:
   build:
     # Runs on all pull requests, and on pushes only for the canonical repo (id 1296635776) — so a fork's own
     # push history doesn't spend this repo's hosted minutes; a fork PR still gets the full check.
-    if: github.event_name == 'pull_request' || github.repository_id == '1296635776'
+    if: github.event_name == 'pull_request' || github.repository_id == '1506301309'
     runs-on: ubuntu-24.04
 
     permissions:

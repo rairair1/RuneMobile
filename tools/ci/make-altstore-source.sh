@@ -16,7 +16,7 @@ set -euo pipefail
 
 ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 DIST="${1:-${DIST:-$ROOT/dist/ci}}"
-REPO="${PUBLISH_REPO:-audaro/runemobile}"
+REPO="${PUBLISH_REPO:-rairair1/RuneMobile}"
 MANIFEST="$DIST/manifest.env"
 
 [ -f "$MANIFEST" ] || { echo "make-altstore-source: no $MANIFEST — build the artifacts first" >&2; exit 1; }
@@ -62,7 +62,7 @@ app = {
         "ecosystem unmodified and a touch interface built for phones.\n\n"
         "JIT must be attached with StikDebug at each launch."
     ),
-    "iconURL": f"https://raw.githubusercontent.com/{repo}/master/docs/brand/runemobile-icon.png",
+    "iconURL": f"https://raw.githubusercontent.com/{repo}/main/docs/brand/runemobile-icon.png",
     "tintColor": "E8620C",
     "screenshotURLs": [],
     "versions": [entry],

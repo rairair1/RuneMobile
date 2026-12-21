@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
-REPO="${PUBLISH_REPO:-audaro/runemobile}"
+REPO="${PUBLISH_REPO:-rairair1/RuneMobile}"
 DIST="${DIST:-$ROOT/dist/ci}"
 TAG=""; NOTES=""
 
