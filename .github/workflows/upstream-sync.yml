@@ -16,9 +16,11 @@
 # See tools/ci/README.md.
 name: upstream-sync
 
+# Paused in rairair1/RuneMobile until it is adapted to this repository (branch main,
+# own signing keys and release assets). Run it by hand from the Actions tab meanwhile.
 on:
-  schedule:
-    - cron: '23 */6 * * *' # 4x/day; OSRS updates land Wednesdays and upstream usually bumps within hours
+  # schedule:
+  #   - cron: '23 */6 * * *' # 4x/day; OSRS updates land Wednesdays and upstream usually bumps within hours
   workflow_dispatch:
 
 concurrency:
